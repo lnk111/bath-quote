@@ -190,6 +190,10 @@ let DET = null, detLoading = null;
 const loadDetails = () => detLoading || (detLoading = fetch('details.json').then(r => r.json()).then(j => DET = j).catch(() => DET = {}));
 const $ = id => document.getElementById(id);
 
+let PRICE_INFO = null;
+const BASE_PRICE = P.map(p => p.price);
+const applyPrices = j => { PRICE_INFO = j; const pr = (j && j.prices) || {}; P.forEach((p, i) => { const x = pr[p.id]; p.naver = x || null; p.price = x ? x.avg : BASE_PRICE[i]; }); };
+const priceTag = p => p.naver ? `<span style="font-size:11px;color:var(--sub);font-weight:400">네이버 평균가 · ${p.naver.n}곳</span>` : (PRICE_INFO ? '<span style="font-size:11px;color:#c2410c;font-weight:400">참고가 (네이버 미확인)</span>' : '');
 const fresh = () => { const s = {}; CATS.forEach(c => s[c.id] = { pid: DEF[c.id] ?? null, qty: 1, orig: null }); return s; };
 let S = { cur: 'toilet', sel: fresh(), pick: { brand: 'all', sub: 'all', all: false, sort: 'rec', detail: null, scroll: 0 } };
 try { const q = new URLSearchParams(location.search).get('q'); if (q) { const o = JSON.parse(decodeURIComponent(escape(atob(q)))); $('cname').value = o.n || ''; CATS.forEach((c, i) => { const v = o.s[i]; if (v) S.sel[c.id] = { pid: v[0], qty: v[1], orig: v[2] ?? null }; }); } } catch (e) {}
@@ -198,7 +202,7 @@ const line = id => { const s = S.sel[id]; return s.pid != null && P[s.pid] ? P[s
 const total = () => CATS.reduce((t, c) => t + line(c.id), 0);
 const savedOf = id => { const s = S.sel[id]; return s.orig != null && s.pid != null ? (P[s.orig].price - P[s.pid].price) * s.qty * N : 0; };
 const saved = () => CATS.reduce((t, c) => t + savedOf(c.id), 0);
-const altFor = id => { const c = cat(id), s = S.sel[id]; if (c.noAlt || s.pid == null) return null; const p = P[s.pid]; return p.alt != null ? P[p.alt] : null; };
+const altFor = id => { const c = cat(id), s = S.sel[id]; if (c.noAlt || s.pid == null) return null; const p = P[s.pid]; return p.alt != null && P[p.alt].price < p.price ? P[p.alt] : null; };
 
 function renderSide() {
   $('side').innerHTML = CATS.map(c => {
@@ -218,7 +222,7 @@ function renderMain() {
     <div class="title"><h2>${c.name}</h2><div class="nav"><button data-move="-1">← 이전</button><button data-move="1">다음 →</button></div></div>
     <div class="pick"><div class="big">${p ? im(p) : `<div class="empty">아직 선택한 제품이 없어요<br><br><button class="btn dark" data-open>제품 고르기</button></div>`}</div>
     <div class="info">${p ? `<div class="src">${esc(p.brand)}${p.sub ? ' · ' + esc(p.sub) : ''}</div><h3>${esc(p.name)}</h3>
-      <div class="prow"><span>개당</span><b>${won(p.price)}</b></div>${qty}
+      <div class="prow"><span>개당 ${priceTag(p)}</span><b>${won(p.price)}</b></div>${qty}
       <div class="prow tot"><span>욕실 ${N}칸</span><b>${won(line(c.id))}</b></div>` : `<h3 style="color:#aaa">${c.name}을(를) 골라주세요</h3>`}
       <div class="acts"><button class="btn dark" data-open>${p ? '다른 제품으로 변경' : '제품 고르기'}</button>${c.optional && p ? '<button class="btn ghost" data-none>이 품목 빼기</button>' : ''}</div>${was}</div></div>`;
 }
@@ -275,7 +279,7 @@ function renderDetail(p) {
   const isCur = cur && cur.id === p.id;
   const d = cur && !isCur ? (p.price - cur.price) * q * N : 0;
   const dif = !cur || isCur ? '' : `<div class="prow"><span>현재 선택 대비 (욕실 ${N}칸)</span><span class="dif ${d < 0 ? 'down' : 'up'}" style="color:${d < 0 ? 'var(--save)' : '#c2410c'}">${d < 0 ? '약 ' + man(-d) + ' 절약' : '+' + won(d)}</span></div>`;
-  const a = !c.noAlt && p.alt != null ? P[p.alt] : null;
+  const a = !c.noAlt && p.alt != null && P[p.alt].price < p.price ? P[p.alt] : null;
   const mini = a ? `<button class="mini" data-view="${a.id}"><span class="im">${im(a)}</span><span><small>비슷한 디자인 가성비 대안 · 약 ${man((p.price - a.price) * q * N)} 절약</small>${esc(a.brand + ' / ' + a.name)}<br><b>${won(a.price)}</b></span><span class="go">보기 →</span></button>` : '';
   const dd = DET ? DET[p.id] : null;
   const shots = [src(p), ...((dd && dd.g) || []).map(wurl)];
@@ -286,7 +290,8 @@ function renderDetail(p) {
   $('pickBody').innerHTML = `<button class="back" data-back>← 목록으로</button>
     <div class="dt"><div><div class="big" id="bigShot">${im(p)}</div>${gal}</div>
     <div class="info">${isCur ? '<span class="cur">현재 선택된 제품</span>' : ''}<div class="src">${esc(p.brand)}${p.sub ? ' · ' + esc(p.sub) : ''}</div><h3>${esc(p.name)}</h3>
-      <div class="prow"><span>개당</span><b>${won(p.price)}</b></div>
+      <div class="prow"><span>개당 ${priceTag(p)}</span><b>${won(p.price)}</b></div>
+      ${p.naver ? `<div class="prow"><span>네이버 판매가 범위</span><span>${won(p.naver.min)} ~ ${won(p.naver.max)}</span></div>` : ''}
       <div class="prow tot"><span>욕실 ${N}칸${q > 1 ? ' · ' + q + '개씩' : ''}</span><b>${won(p.price * q * N)}</b></div>${dif}
       <div class="acts"><button class="btn dark" data-select="${p.id}" style="flex:1">${isCur ? '이 제품 유지' : '이 제품으로 선택'}</button><button class="btn" data-back>목록으로</button></div>${mini}</div></div>${dsec}`;
   if (DET == null) $('ovPick').scrollTop = 0;
@@ -347,6 +352,7 @@ document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (
 $('logo').textContent = CFG.BRAND;
 $('bathChip').textContent = `욕실 ${N}칸 기준`;
 render();
+fetch('prices.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.prices && Object.keys(j.prices).length) { applyPrices(j); render(); $('bathChip').textContent = `욕실 ${N}칸 기준 · 네이버 가격 ${j.updated}`; } }).catch(() => {});
 }
 </script>
 </body>
