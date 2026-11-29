@@ -93,7 +93,7 @@ header{display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:none;align-items:flex-start;justify-content:center;padding:30px 16px;overflow-y:auto}
 .ov.show{display:flex}
 .modal{background:#fff;width:min(1040px,100%);border-radius:12px}
-.mh{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;border-radius:12px 12px 0 0;z-index:2}
+.mh{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:1px solid var(--line);background:#fff;border-radius:12px 12px 0 0}
 .mh b{font-size:17px}
 .mh .x{font-size:24px;color:var(--sub);width:36px;height:36px}
 .mb{padding:18px 22px 26px}
@@ -279,9 +279,9 @@ function renderDetail(p) {
   const mini = a ? `<button class="mini" data-view="${a.id}"><span class="im">${im(a)}</span><span><small>비슷한 디자인 가성비 대안 · 약 ${man((p.price - a.price) * q * N)} 절약</small>${esc(a.brand + ' / ' + a.name)}<br><b>${won(a.price)}</b></span><span class="go">보기 →</span></button>` : '';
   const dd = DET ? DET[p.id] : null;
   const shots = [src(p), ...((dd && dd.g) || []).map(wurl)];
-  const gal = shots.length > 1 ? `<div class="gal">${shots.map((u, i) => `<button class="${i === 0 ? 'on' : ''}" data-shot="${esc(u)}"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('')}</div>` : '';
+  const gal = shots.length > 1 ? `<div class="gal">${shots.map((u, i) => `<button class="${i === 0 ? 'on' : ''}" data-shot="${esc(u)}"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentElement.remove()"></button>`).join('')}</div>` : '';
   const dsec = DET == null ? '<div class="dsec"><div class="dload">상세 사진·도면 불러오는 중…</div></div>'
-    : dd && dd.d.length ? `<div class="dsec"><h4>상세 정보 · 도면</h4><p>제조사·유통사 제공 상세 이미지입니다.</p><div class="dimgs">${dd.d.map(u => `<img src="${esc(wurl(u))}" alt="${esc(p.name)} 상세" loading="lazy" referrerpolicy="no-referrer">`).join('')}</div></div>` : '';
+    : dd && dd.d.length ? `<div class="dsec"><h4>상세 정보 · 도면</h4><p>제조사·유통사 제공 상세 이미지입니다.</p><div class="dimgs">${dd.d.map(u => `<img src="${esc(wurl(u))}" alt="${esc(p.name)} 상세" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`).join('')}</div></div>` : '';
   if (DET == null) loadDetails().then(() => { if (S.pick.detail === p.id) renderDetail(p); });
   $('pickBody').innerHTML = `<button class="back" data-back>← 목록으로</button>
     <div class="dt"><div><div class="big" id="bigShot">${im(p)}</div>${gal}</div>
