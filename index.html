@@ -37,6 +37,11 @@ header{display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:
 .it .c{font-size:13px;font-weight:700;display:flex;gap:5px;align-items:center}
 .it .n{display:block;font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .it .need{font-size:10px;color:var(--point);font-weight:500}
+.stot{padding:16px 14px;border-bottom:1px solid var(--line);background:#fff}
+.stot small{display:block;font-size:11px;color:var(--sub)}
+.stot b{display:block;font-size:20px;margin-top:2px;white-space:nowrap}
+.stot .sv2{font-size:11px;color:var(--save);margin-top:2px}
+@media(max-width:720px){.stot{flex:none;width:170px;border-bottom:0}}
 .it .sv{font-size:10px;color:var(--save);background:var(--save-bg);padding:0 5px;border-radius:3px}
 
 .main{padding:26px 32px}
@@ -204,7 +209,7 @@ function renderSide() {
     const tag = !p && !c.optional ? '<span class="need">선택 필요</span>' : savedOf(c.id) > 0 ? '<span class="sv">절약</span>' : '';
     return `<button class="it ${S.cur === c.id ? 'on' : ''}" data-cat="${c.id}"><span class="th">${p ? im(p) : '—'}</span>
       <span class="tx"><span class="c">${c.name} ${tag}</span><span class="n">${p ? esc(p.brand + ' ' + p.name) : (c.optional ? '선택 안 함' : '아직 선택 안 함')}</span></span></button>`;
-  }).join('');
+  }).join('') + `<div class="stot"><small>욕실 ${N}칸 합계 · ${CATS.filter(c => S.sel[c.id].pid != null).length}/${CATS.length} 품목</small><b>${won(total())}</b>${saved() > 0 ? `<div class="sv2">대안 적용으로 약 ${man(saved())} 절약</div>` : ''}</div>`;
 }
 
 function renderMain() {
