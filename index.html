@@ -115,6 +115,18 @@ header{display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:
 .card.on .ck{display:block}
 .card .nm{font-size:12.5px;margin-top:9px;line-height:1.4;color:#333;word-break:keep-all}
 .card .pr{font-size:13.5px;font-weight:700;margin-top:4px}
+.dt{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:760px){.dt{grid-template-columns:1fr}}
+.dt .big{border-radius:6px}
+.back{font-size:13px;color:var(--sub);margin-bottom:14px;display:inline-flex;gap:4px;align-items:center}
+.back:hover{color:var(--ink)}
+.cur{display:inline-block;background:var(--sel);color:#fff;font-size:11px;padding:2px 8px;border-radius:4px;margin-bottom:6px}
+.dif{font-size:13px;font-weight:700}
+.mini{display:flex;gap:12px;align-items:center;border:1.5px solid var(--save);border-radius:10px;padding:10px;margin-top:16px;width:100%;text-align:left;background:#fff}
+.mini .im{width:64px;height:64px;background:var(--soft);border-radius:6px;overflow:hidden;flex:none}
+.mini .im img{width:100%;height:100%;object-fit:contain}
+.mini small{display:block;font-size:11px;color:var(--save);font-weight:500}
+.mini .go{margin-left:auto;font-size:12px;color:var(--sub);flex:none}
 .ql{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid #f0f0f0;align-items:center}
 .ql .im{width:54px;height:54px;background:var(--soft);flex:none;border-radius:4px;overflow:hidden}
 .ql .im img{width:100%;height:100%;object-fit:contain}
@@ -166,7 +178,7 @@ const cat = id => CATS.find(c => c.id === id);
 const $ = id => document.getElementById(id);
 
 const fresh = () => { const s = {}; CATS.forEach(c => s[c.id] = { pid: DEF[c.id] ?? null, qty: 1, orig: null }); return s; };
-let S = { cur: 'toilet', sel: fresh(), pick: { brand: 'all', sub: 'all', all: false, sort: 'rec' } };
+let S = { cur: 'toilet', sel: fresh(), pick: { brand: 'all', sub: 'all', all: false, sort: 'rec', detail: null, scroll: 0 } };
 try { const q = new URLSearchParams(location.search).get('q'); if (q) { const o = JSON.parse(decodeURIComponent(escape(atob(q)))); $('cname').value = o.n || ''; CATS.forEach((c, i) => { const v = o.s[i]; if (v) S.sel[c.id] = { pid: v[0], qty: v[1], orig: v[2] ?? null }; }); } } catch (e) {}
 
 const line = id => { const s = S.sel[id]; return s.pid != null && P[s.pid] ? P[s.pid].price * s.qty * N : 0; };
@@ -224,6 +236,8 @@ function render() { renderSide(); renderMain(); renderAlt(); renderBottom(); }
 // ── 제품 선택 창 ──
 function renderPick() {
   const c = cat(S.cur), s = S.sel[c.id], f = S.pick;
+  $('pickTitle').textContent = `${c.name} 선택`;
+  if (f.detail != null) return renderDetail(P[f.detail]);
   let all = P.filter(p => p.cat === c.id && (f.all || p.base));
   const subs = [...new Set(all.map(p => p.sub).filter(Boolean))];
   if (f.sub !== 'all') all = all.filter(p => p.sub === f.sub);
@@ -231,20 +245,34 @@ function renderPick() {
   let list = f.brand === 'all' ? all : all.filter(p => p.brand === f.brand);
   if (f.sort === 'low') list = [...list].sort((a, b) => a.price - b.price);
   if (f.sort === 'high') list = [...list].sort((a, b) => b.price - a.price);
-  $('pickTitle').textContent = `${c.name} 선택`;
   $('pickBody').innerHTML =
     (subs.length > 1 ? `<div class="pills"><button class="${f.sub === 'all' ? 'on' : ''}" data-psub="all">전체</button>${subs.map(x => `<button class="${f.sub === x ? 'on' : ''}" data-psub="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : '') +
     `<div class="pills"><button class="${f.brand === 'all' ? 'on' : ''}" data-pbrand="all">전체 브랜드</button>${brands.map(([b, n]) => `<button class="${f.brand === b ? 'on' : ''}" data-pbrand="${esc(b)}">${esc(b)} (${n})</button>`).join('')}</div>
-    <div class="fbar"><span>총 <b style="color:#222">${list.length}</b>개</span>
+    <div class="fbar"><span>총 <b style="color:#222">${list.length}</b>개 · 제품을 누르면 상세 화면이 열려요</span>
       <span style="display:flex;gap:12px;align-items:center"><label><input type="checkbox" id="pAll" ${f.all ? 'checked' : ''}> 꿈과욕실 전체 브랜드 보기</label>
       <select id="pSort"><option value="rec">추천순</option><option value="low">낮은 가격순</option><option value="high">높은 가격순</option></select></span></div>
-    <div class="grid">${list.map(p => `<button class="card ${s.pid === p.id ? 'on' : ''}" data-choose="${p.id}"><div class="im">${im(p)}<span class="ck">선택됨</span></div>
+    <div class="grid">${list.map(p => `<button class="card ${s.pid === p.id ? 'on' : ''}" data-view="${p.id}"><div class="im">${im(p)}<span class="ck">현재 선택</span></div>
       <p class="nm">${esc(p.brand)} / ${esc(p.name)}</p><p class="pr">${won(p.price)}</p></button>`).join('') || '<p style="color:#999;padding:30px 0">해당 제품이 없어요.</p>'}</div>`;
   $('pSort').value = f.sort;
   $('pSort').onchange = e => { f.sort = e.target.value; renderPick(); };
   $('pAll').onchange = e => { f.all = e.target.checked; f.brand = 'all'; renderPick(); };
 }
-const openPick = () => { S.pick = { brand: 'all', sub: 'all', all: false, sort: 'rec' }; renderPick(); $('ovPick').classList.add('show'); };
+function renderDetail(p) {
+  const c = cat(S.cur), s = S.sel[c.id], cur = s.pid != null ? P[s.pid] : null, q = s.qty || 1;
+  const isCur = cur && cur.id === p.id;
+  const d = cur && !isCur ? (p.price - cur.price) * q * N : 0;
+  const dif = !cur || isCur ? '' : `<div class="prow"><span>현재 선택 대비 (욕실 ${N}칸)</span><span class="dif ${d < 0 ? 'down' : 'up'}" style="color:${d < 0 ? 'var(--save)' : '#c2410c'}">${d < 0 ? '약 ' + man(-d) + ' 절약' : '+' + won(d)}</span></div>`;
+  const a = !c.noAlt && p.alt != null ? P[p.alt] : null;
+  const mini = a ? `<button class="mini" data-view="${a.id}"><span class="im">${im(a)}</span><span><small>비슷한 디자인 가성비 대안 · 약 ${man((p.price - a.price) * q * N)} 절약</small>${esc(a.brand + ' / ' + a.name)}<br><b>${won(a.price)}</b></span><span class="go">보기 →</span></button>` : '';
+  $('pickBody').innerHTML = `<button class="back" data-back>← 목록으로</button>
+    <div class="dt"><div class="big">${im(p)}</div>
+    <div class="info">${isCur ? '<span class="cur">현재 선택된 제품</span>' : ''}<div class="src">${esc(p.brand)}${p.sub ? ' · ' + esc(p.sub) : ''}</div><h3>${esc(p.name)}</h3>
+      <div class="prow"><span>개당</span><b>${won(p.price)}</b></div>
+      <div class="prow tot"><span>욕실 ${N}칸${q > 1 ? ' · ' + q + '개씩' : ''}</span><b>${won(p.price * q * N)}</b></div>${dif}
+      <div class="acts"><button class="btn dark" data-select="${p.id}" style="flex:1">${isCur ? '이 제품 유지' : '이 제품으로 선택'}</button><button class="btn" data-back>목록으로</button></div>${mini}</div></div>`;
+  $('ovPick').scrollTop = 0;
+}
+const openPick = () => { S.pick = { brand: 'all', sub: 'all', all: false, sort: 'rec', detail: null, scroll: 0 }; renderPick(); $('ovPick').classList.add('show'); };
 
 // ── 견적서 ──
 function shareUrl() {
@@ -286,14 +314,16 @@ document.addEventListener('click', e => {
   if ('undo' in d) { s.pid = s.orig; s.orig = null; render(); return; }
   if (d.q) { s.qty = Math.min(c.maxQty, Math.max(1, s.qty + +d.q)); render(); return; }
   if (d.alt) { const save = (P[s.pid].price - P[+d.alt].price) * s.qty * N; s.orig = s.orig ?? s.pid; s.pid = +d.alt; render(); toast(`약 ${man(save)} 절약됐어요`); return; }
-  if (d.choose) { S.sel[S.cur] = { pid: +d.choose, qty: s.qty || 1, orig: null }; $('ovPick').classList.remove('show'); render(); return; }
+  if (d.view) { if (S.pick.detail == null) S.pick.scroll = $('ovPick').scrollTop; S.pick.detail = +d.view; renderPick(); return; }
+  if ('back' in d) { S.pick.detail = null; renderPick(); $('ovPick').scrollTop = S.pick.scroll; return; }
+  if (d.select) { const id = +d.select; if (s.pid !== id) S.sel[S.cur] = { pid: id, qty: s.qty || 1, orig: null }; $('ovPick').classList.remove('show'); render(); toast('견적에 반영했어요'); return; }
   if (d.psub) { S.pick.sub = d.psub; S.pick.brand = 'all'; renderPick(); return; }
   if (d.pbrand) { S.pick.brand = d.pbrand; renderPick(); return; }
 });
 $('nextBtn').onclick = () => move(1);
 $('quoteBtn').onclick = () => { renderQuote(); $('ovQuote').classList.add('show'); };
 $('reset').onclick = () => { S.sel = fresh(); S.cur = 'toilet'; $('cname').value = ''; render(); toast('처음 상태로 돌렸어요'); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.ov.show').forEach(o => o.classList.remove('show')); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if ($('ovPick').classList.contains('show') && S.pick.detail != null) { S.pick.detail = null; renderPick(); $('ovPick').scrollTop = S.pick.scroll; return; } document.querySelectorAll('.ov.show').forEach(o => o.classList.remove('show')); });
 $('logo').textContent = CFG.BRAND;
 $('bathChip').textContent = `욕실 ${N}칸 기준`;
 render();
