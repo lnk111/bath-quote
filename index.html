@@ -24,7 +24,7 @@ header{display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:
 .chip{background:var(--soft);padding:5px 10px;border-radius:6px;font-weight:500}
 .reset{color:var(--sub);text-decoration:underline;font-size:12px}
 
-.app{display:grid;grid-template-columns:240px minmax(0,1fr) 330px;min-height:calc(100vh - 150px)}
+.app{display:grid;grid-template-columns:240px minmax(0,1fr) 330px;min-height:calc(100vh - 70px)}
 @media(max-width:1080px){.app{grid-template-columns:200px minmax(0,1fr)}.alt{grid-column:2}}
 @media(max-width:720px){.app{grid-template-columns:1fr}.alt{grid-column:auto}.side{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.side .it{flex:none;width:150px;border-bottom:0;border-right:1px solid var(--line)}}
 
@@ -153,7 +153,7 @@ header{display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:
 <header>
   <div class="logo"><small>욕실도기 상담</small><b id="logo">디자인포</b></div>
   <div class="cust"><input id="cname" placeholder="고객명 / 현장 (예: 동탄 ○○아파트)"></div>
-  <div class="hd-r"><span class="chip" id="bathChip">욕실 2칸 기준</span><button class="reset" id="reset">처음부터</button></div>
+  <div class="hd-r"><span class="chip" id="bathChip">욕실 2칸 기준</span><button class="reset" id="quoteBtn">견적서 보기</button><button class="reset" id="reset">처음부터</button></div>
 </header>
 
 <div class="app">
@@ -162,13 +162,7 @@ header{display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:
   <section class="alt" id="alt"></section>
 </div>
 
-<div class="bottom"><div class="in">
-  <div class="t"><small id="bSub">욕실 2칸 합계</small><b id="bTotal">0원</b></div>
-  <div class="sv" id="bSave"></div>
-  <div class="sp"></div>
-  <button class="btn w" id="nextBtn">다음 품목 →</button>
-  <button class="btn o" id="quoteBtn">견적서 보기</button>
-</div></div>
+
 
 <div class="ov" id="ovPick"><div class="modal"><div class="mh"><b id="pickTitle">제품 선택</b><button class="x" data-close>×</button></div><div class="mb" id="pickBody"></div></div></div>
 <div class="ov" id="ovQuote"><div class="modal" style="max-width:640px"><div class="mh"><b>견적서</b><button class="x" data-close>×</button></div><div class="mb" id="quoteBody"></div></div></div>
@@ -241,12 +235,7 @@ function renderAlt() {
   $('alt').innerHTML = h;
 }
 
-function renderBottom() {
-  const done = CATS.filter(c => S.sel[c.id].pid != null).length;
-  $('bSub').textContent = `욕실 ${N}칸 합계 · ${done}/${CATS.length} 품목`;
-  $('bTotal').textContent = won(total());
-  const sv = saved(); $('bSave').textContent = sv > 0 ? `대안 적용으로 약 ${man(sv)} 절약 중` : '';
-}
+function renderBottom() {}  // 하단 합계 바는 숨김 (합계를 언제 보여줄지 정해지면 다시 추가)
 
 function render() { renderSide(); renderMain(); renderAlt(); renderBottom(); }
 
@@ -345,7 +334,6 @@ document.addEventListener('click', e => {
   if (d.psub) { S.pick.sub = d.psub; S.pick.brand = 'all'; renderPick(); return; }
   if (d.pbrand) { S.pick.brand = d.pbrand; renderPick(); return; }
 });
-$('nextBtn').onclick = () => move(1);
 $('quoteBtn').onclick = () => { renderQuote(); $('ovQuote').classList.add('show'); };
 $('reset').onclick = () => { S.sel = fresh(); S.cur = 'toilet'; $('cname').value = ''; render(); toast('처음 상태로 돌렸어요'); };
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if ($('ovPick').classList.contains('show') && S.pick.detail != null) { S.pick.detail = null; renderPick(); $('ovPick').scrollTop = S.pick.scroll; return; } document.querySelectorAll('.ov.show').forEach(o => o.classList.remove('show')); });
