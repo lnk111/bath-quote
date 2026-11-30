@@ -1,0 +1,29 @@
+name: 제품 사진 저장소에 복사
+on:
+  push:
+    paths: ["img_list.txt"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 대표 사진 내려받기 (이미 있는 건 건너뜀)
+        run: |
+          mkdir -p img
+          base="https://ecimg.cafe24img.com/pg869b24057021060/dnb0406/web/product/big"
+          while read -r p; do
+            [ -z "$p" ] && continue
+            f="img/${p//\//_}"
+            [ -s "$f" ] && continue
+            curl -sfL --retry 2 -o "$f" "$base/$p" || rm -f "$f"
+          done < img_list.txt
+          ls img | wc -l
+      - name: 저장
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add img
+          git diff --cached --quiet || (git commit -m "제품 사진 복사" && git push)
