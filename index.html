@@ -30,8 +30,9 @@ header{display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:
 .chip{background:var(--soft);padding:5px 10px;border-radius:6px;font-weight:500}
 .reset{color:var(--sub);text-decoration:underline;font-size:12px}
 
-.app{display:grid;grid-template-columns:240px minmax(0,1fr) 330px;min-height:calc(100vh - 70px)}
-@media(max-width:1080px){.app{grid-template-columns:200px minmax(0,1fr)}.alt{grid-column:2}}
+.side[hidden]{display:none!important}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:calc(100vh - 70px)}
+@media(max-width:900px){.app{grid-template-columns:1fr}}
 @media(max-width:720px){.app{grid-template-columns:1fr}.alt{grid-column:auto}.side{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.side .it{flex:none;width:150px;border-bottom:0;border-right:1px solid var(--line)}}
 
 .side{border-right:1px solid var(--line);background:#fcfcfc}
@@ -187,7 +188,7 @@ header{display:flex;align-items:center;gap:14px;padding:12px 24px;border-bottom:
 </header>
 
 <div class="app">
-  <aside class="side" id="side"></aside>
+  <aside class="side" id="side" hidden></aside>
   <main class="main" id="main"></main>
   <section class="alt" id="alt"></section>
 </div>
@@ -256,7 +257,7 @@ function renderMain() {
   const idx = CATS.indexOf(c);
   const qty = p && c.maxQty > 1 ? `<div class="prow"><span>수량</span><span class="step"><button data-q="-1">−</button><span>${s.qty}</span><button data-q="1">+</button></span></div>` : '';
   const was = s.orig != null && p ? `<div class="was">원래 제품: ${esc(P[s.orig].brand + ' ' + P[s.orig].name)} (${won(P[s.orig].price)})<button data-undo>원래대로</button></div>` : '';
-  $('main').innerHTML = `<div class="crumb">${idx + 1} / ${CATS.length}</div>
+  $('main').innerHTML = `<div class="crumb"><select id="jump" style="border:1px solid var(--line);padding:4px 8px;font-size:12px;border-radius:6px;color:var(--sub)">${CATS.map((x, i) => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${i + 1}. ${x.name}${S.sel[x.id].pid != null ? ' ✓' : ''}</option>`).join('')}</select></div>
     <div class="title"><h2>${c.name}</h2><div class="nav"><button data-move="-1">← 이전</button><button data-move="1">다음 →</button></div></div>
     <div class="pick"><div class="big">${p ? im(p) : `<div class="empty">아직 선택한 제품이 없어요<br><br><button class="btn dark" data-open>제품 고르기</button></div>`}</div>
     <div class="info">${p ? `<div class="src">${esc(p.brand)}${subName(p) ? ' · ' + esc(subName(p)) : ''}</div><h3>${esc(p.name)}</h3>
@@ -285,7 +286,7 @@ function renderRooms() {
   $('rooms').innerHTML = ROOMS.map(([r, n]) => `<button class="${S.room === r ? 'on' : ''}" data-room="${r}">${n}</button>`).join('') +
     (S.room === 'master' ? '<button class="cp" data-copyroom>거실 구성 그대로 복사</button>' : '');
 }
-function render() { renderRooms(); renderSide(); renderMain(); renderAlt(); renderBottom(); }
+function render() { renderRooms(); renderSide(); renderMain(); renderAlt(); renderBottom(); const jp = $('jump'); if (jp) jp.onchange = e => { S.cur = e.target.value; render(); }; }
 
 // ── 제품 선택 창 ──
 function renderPick() {
