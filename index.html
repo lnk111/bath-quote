@@ -81,6 +81,7 @@ h2{text-align:center;font-size:24px;font-weight:700;margin:20px 0 26px}
 .slot{font-size:12px;color:var(--sub);background:var(--soft);padding:10px 12px;border-radius:8px;margin-top:12px;line-height:1.6}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .acts .btn{flex:1}
+.btn.on2{background:var(--save-bg);border-color:var(--save);color:var(--save)}
 .mini{display:flex;gap:12px;align-items:center;border:1.5px solid var(--save);border-radius:10px;padding:10px;margin-top:16px;width:100%;text-align:left;background:#fff}
 .mini .im{width:64px;height:64px;background:var(--soft);border-radius:6px;overflow:hidden;flex:none}
 .mini .im img{width:100%;height:100%;object-fit:contain}
@@ -131,7 +132,7 @@ h2{text-align:center;font-size:24px;font-weight:700;margin:20px 0 26px}
 <header>
   <div class="logo"><small>욕실도기 상담</small><b id="logo">디자인포</b></div>
   <div class="cust"><input id="cname" placeholder="고객명 / 현장 (예: 동탄 ○○아파트)"></div>
-  <div class="hd-r"><span class="rooms" id="rooms"></span><button class="qbtn" id="quoteBtn">견적서 보기<em id="qcount"></em></button><button class="link" id="reset">처음부터</button></div>
+  <div class="hd-r"><button class="qbtn" id="quoteBtn">견적서 보기<em id="qcount"></em></button><button class="link" id="reset">처음부터</button></div>
 </header>
 <nav><div class="in"><div class="navall">☰ 카테고리</div><div class="tops" id="tops"></div></div></nav>
 <main class="wrap" id="main"></main>
@@ -187,7 +188,6 @@ const inRoom = (p, room = R()) => Object.entries(room).find(([, e]) => e && e.pi
 const altOf = p => p.alt != null && P[p.alt] && P[p.alt].price < p.price ? P[p.alt] : null;
 
 function renderHeader() {
-  $('rooms').innerHTML = ROOMS.map(([r, n]) => `<button class="${S.room === r ? 'on' : ''}" data-room="${r}">${n}</button>`).join('');
   const c = ROOMS.map(([r]) => entries(S.rooms[r]).length);
   $('qcount').textContent = `거실 ${c[0]} · 안방 ${c[1]}`;
   $('tops').innerHTML = TOPS.map(t => `<button class="${S.top === t.no ? 'on' : ''}" data-top="${t.no}">${esc(t.name)}</button>`).join('');
@@ -214,7 +214,7 @@ function renderList() {
     <div class="bar2"><span>총 <b>${list.length}</b>개의 상품이 있습니다.</span>
       <span style="display:flex;gap:8px"><select id="brandSel"><option value="all">전체 브랜드</option>${brands.map(([b, n]) => `<option value="${esc(b)}" ${S.brand === b ? 'selected' : ''}>${esc(b)} (${n})</option>`).join('')}</select>
       <select id="sortSel"><option value="rec">추천순</option><option value="low">낮은 가격순</option><option value="high">높은 가격순</option></select></span></div>
-    <div class="grid">${shown.map(p => `<button class="card" data-view="${p.id}"><div class="im">${im(p)}${inRoom(p, room) ? `<span class="tag">${roomName(S.room)} 담김</span>` : ''}</div>
+    <div class="grid">${shown.map(p => `<button class="card" data-view="${p.id}"><div class="im">${im(p)}${(() => { const w = ROOMS.filter(([r]) => inRoom(p, S.rooms[r])).map(([, n]) => n.replace('욕실', '')); return w.length ? `<span class="tag">${w.join('·')} 담김</span>` : ''; })()}</div>
       <p class="nm">${esc(p.brand)} / ${esc(p.name)}</p><p class="pr">${won(p.price)}</p></button>`).join('') || '<p style="color:#999;padding:30px 0">해당 제품이 없어요.</p>'}</div>
     ${list.length > shown.length ? `<div class="more"><button class="btn" data-more>더 보기 (${list.length - shown.length}개 남음)</button></div>` : ''}`;
   $('sortSel').value = S.sort;
@@ -224,13 +224,17 @@ function renderList() {
 function render() { renderHeader(); renderList(); }
 
 function renderDetail() {
-  const p = P[S.detail], room = R(), key = keyFor(p), cur = room[key] && room[key].pid != null ? room[key] : null;
-  const already = inRoom(p, room), a = altOf(p), dd = DET ? DET[p.id] : null;
+  const p = P[S.detail], key = keyFor(p), a = altOf(p), dd = DET ? DET[p.id] : null;
   const shots = [local(p), ...((dd && dd.g) || []).map(wurl)];
   const gal = shots.length > 1 ? `<div class="gal">${shots.map((u, i) => `<button class="${i === 0 ? 'on' : ''}" data-shot="${esc(u)}" data-fb="${esc(i === 0 ? remote(p) : '')}"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="${i === 0 ? `this.src='${esc(remote(p))}'` : 'this.parentElement.remove()'}"></button>`).join('')}</div>` : '';
-  const slotInfo = slotOf(p)
-    ? (cur && cur.pid !== p.id ? `${roomName(S.room)}의 <b>${slotName(key)}</b>: 지금 ${esc(P[cur.pid].brand + ' ' + P[cur.pid].name)} (${won(P[cur.pid].price)})<br>담으면 이 제품으로 바뀌어요 (${p.price - P[cur.pid].price < 0 ? '−' : '+'}${won(Math.abs(p.price - P[cur.pid].price))})` : `${roomName(S.room)} 견적의 <b>${slotName(key)}</b> 칸에 담겨요.`)
-    : `${roomName(S.room)} 견적의 기타 품목으로 담겨요.`;
+  const lineFor = (r, n) => { const room = S.rooms[r], cur = room[key] && room[key].pid != null ? room[key] : null;
+    if (inRoom(p, room)) return `<b>${n}</b>: 담겨 있어요 ✓`;
+    if (!slotOf(p)) return `<b>${n}</b>: 기타 품목으로 추가돼요`;
+    if (cur) { const df = p.price - P[cur.pid].price; return `<b>${n}</b>: 지금 ${esc(P[cur.pid].brand + ' ' + P[cur.pid].name)} → 이 제품으로 교체 (${df < 0 ? '−' : '+'}${won(Math.abs(df))})`; }
+    return `<b>${n}</b>: ${slotName(key)} 칸에 담겨요`; };
+  const slotInfo = ROOMS.map(([r, n]) => lineFor(r, n)).join('<br>');
+  const btns = ROOMS.map(([r, n]) => { const ex = inRoom(p, S.rooms[r]);
+    return ex ? `<button class="btn on2" data-remove="${esc(ex[0])}" data-r="${r}">✓ ${n} 담김 · 빼기</button>` : `<button class="btn dark" data-add="${p.id}" data-r="${r}">${n}에 담기</button>`; }).join('');
   const mini = a ? `<button class="mini" data-view="${a.id}"><span class="im">${im(a)}</span><span><small>비슷한 디자인 가성비 대안 · 약 ${man(p.price - a.price)} 저렴${p.altType === '임시' ? ' (임시 추천)' : ''}</small>${esc(a.brand + ' / ' + a.name)}<br><b>${won(a.price)}</b></span><span class="go">보기 →</span></button>` : '';
   const dsec = DET == null ? '<div class="dsec"><p>상세 사진·도면 불러오는 중…</p></div>'
     : dd && dd.d.length ? `<div class="dsec"><h4>상세 정보 · 도면</h4><p>제조사·유통사 제공 상세 이미지입니다.</p><div class="dimgs">${dd.d.map(u => `<img src="${esc(wurl(u))}" alt="${esc(p.name)} 상세" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`).join('')}</div></div>` : '';
@@ -239,7 +243,7 @@ function renderDetail() {
     <div class="info"><div class="src">${esc(p.brand)} · ${esc(subName(p))}</div><h3>${esc(p.name)}</h3>
       <div class="prow"><span>소비자가</span><b>${won(p.price)}</b></div>
       <div class="slot">${slotInfo}</div>
-      <div class="acts">${already ? `<button class="btn" data-remove="${esc(already[0])}">${roomName(S.room)} 견적에서 빼기</button>` : `<button class="btn dark" data-add="${p.id}">${roomName(S.room)} 견적에 담기</button>`}<button class="btn" data-close>목록으로</button></div>
+      <div class="acts">${btns}</div><button class="link" data-close style="margin-top:10px">목록으로 돌아가기</button>
       ${mini}</div></div>${dsec}`;
   if (DET == null) loadDetails().then(() => { if (S.detail === p.id) renderDetail(); });
 }
@@ -312,11 +316,11 @@ document.addEventListener('click', e => {
   if (d.room) { S.room = d.room; render(); if ($('ovDetail').classList.contains('show')) renderDetail(); toast(`${roomName(S.room)}를 고르는 중이에요`); return; }
   if (d.view) { openDetail(+d.view); return; }
   if (d.shot) { $('bigShot').innerHTML = `<img src="${esc(d.shot)}" alt="" referrerpolicy="no-referrer"${d.fb ? ` onerror="this.src='${esc(d.fb)}'"` : ''}>`; t.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === t)); return; }
-  if (d.add) { const p = P[+d.add], room = R(), key = keyFor(p), prev = room[key];
+  if (d.add) { const p = P[+d.add], room = S.rooms[d.r || S.room], key = keyFor(p), prev = room[key];
     const wasAlt = prev && prev.pid != null && P[prev.pid].alt === p.id;
     room[key] = { pid: p.id, qty: prev && prev.pid != null ? prev.qty : 1, orig: wasAlt ? (prev.orig ?? prev.pid) : null };
-    renderDetail(); render(); toast(`${roomName(S.room)} 견적에 담았어요`); return; }
-  if (d.remove) { delete R()[d.remove]; renderDetail(); render(); toast('견적에서 뺐어요'); return; }
+    renderDetail(); render(); toast(`${roomName(d.r || S.room)}에 담았어요`); return; }
+  if (d.remove) { delete S.rooms[d.r || S.room][d.remove]; renderDetail(); render(); toast('견적에서 뺐어요'); return; }
   if (d.q) { const en = S.rooms[d.r][d.k]; en.qty = Math.max(1, Math.min(+(d.max || 10), en.qty + +d.q)); renderQuote(); render(); return; }
   if (d.del) { delete S.rooms[d.r][d.del]; renderQuote(); render(); return; }
   if ('copyroom' in d) { S.rooms.master = JSON.parse(JSON.stringify(S.rooms.living)); renderQuote(); render(); toast('거실욕실 구성을 안방욕실에 복사했어요'); return; }
