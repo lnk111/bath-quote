@@ -1,7 +1,7 @@
 name: 제품 사진 저장소에 복사
 on:
   push:
-    paths: ["img_list.txt"]
+    paths: ["img_list.txt", "ext_img.txt"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -20,6 +20,15 @@ jobs:
             [ -s "$f" ] && continue
             curl -sfL --retry 2 -o "$f" "$base/$p" || rm -f "$f"
           done < img_list.txt
+          # 꿈과욕실 외 판매처 사진: "저장경로 원본주소"
+          if [ -f ext_img.txt ]; then
+            while read -r p u; do
+              [ -z "$p" ] && continue
+              f="img/${p//\//_}"
+              [ -s "$f" ] && continue
+              curl -sfL --retry 2 -A "Mozilla/5.0" -o "$f" "$u" || rm -f "$f"
+            done < ext_img.txt
+          fi
           ls img | wc -l
       - name: 저장
         run: |
