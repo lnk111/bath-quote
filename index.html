@@ -244,7 +244,6 @@ function renderDetail() {
   $('dBody').innerHTML = `<div class="dt"><div><div class="big" id="bigShot">${im(p, false)}</div>${gal}</div>
     <div class="info"><div class="src">${esc(p.brand)} · ${esc(subName(p))}</div><h3>${esc(p.name)}</h3>
       <div class="prow"><b>${priceTxt(p)}</b></div>
-      <div class="slot">${slotInfo}</div>
       <div class="acts">${p.pending ? `<button class="btn" disabled style="opacity:.5">가격 등록 후 담을 수 있어요</button>` : btns}${p.link ? `<a class="btn" href="${esc(p.link)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">판매처에서 보기 ↗</a>` : ""}</div><button class="link" data-close style="margin-top:10px">목록으로 돌아가기</button>
       ${mini}</div></div>${dsec}`;
   if (DET == null) loadDetails().then(() => { if (S.detail === p.id) renderDetail(); });
