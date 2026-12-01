@@ -132,6 +132,15 @@ h2{text-align:center;font-size:24px;font-weight:700;margin:20px 0 26px}
 .a4 .pf b{color:#222;font-size:16px}
 .a4.cover{justify-content:center;align-items:flex-start;padding:70px 90px}
 .pages{overflow-x:auto}
+.saved{font-size:11px;color:var(--mute);margin-right:4px}
+.lrow{display:flex;align-items:center;gap:12px;padding:12px 4px;border-top:1px solid var(--line)}
+.lrow.cur{background:#f3f8f5}
+.lrow .m{flex:1;min-width:0}
+.lrow .m b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .m small{color:var(--sub);font-size:12px}
+.lrow .t{font-weight:700;font-size:14px;white-space:nowrap}
+.lrow .btn{padding:7px 12px;font-size:13px}
+.lrow .del.arm{background:#c0392b;color:#fff;border-color:#c0392b}
 .toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#000;color:#fff;padding:10px 16px;font-size:13px;z-index:70;opacity:0;transition:.2s;pointer-events:none;border-radius:6px}
 .toast.show{opacity:1}
 </style>
@@ -140,13 +149,14 @@ h2{text-align:center;font-size:24px;font-weight:700;margin:20px 0 26px}
 <header>
   <div class="logo"><small>욕실도기 상담</small><b id="logo">디자인포</b></div>
   <div class="cust"><input id="cname" placeholder="고객명 / 현장 (예: 동탄 ○○아파트)"></div>
-  <div class="hd-r"><button class="qbtn" id="quoteBtn">견적서 보기<em id="qcount"></em></button><button class="link" id="reset">처음부터</button></div>
+  <div class="hd-r"><button class="qbtn" id="quoteBtn">견적서 보기<em id="qcount"></em></button><span class="saved" id="saved"></span><button class="link" id="listBtn">상담 목록</button><button class="link" id="newBtn">새 상담</button></div>
 </header>
 <nav><div class="in"><div class="navall">☰ 카테고리</div><div class="tops" id="tops"></div></div></nav>
 <main class="wrap" id="main"></main>
 
 <div class="ov" id="ovDetail"><div class="modal"><div class="mh"><b id="dTitle">제품 상세</b><button class="x" data-close>×</button></div><div class="mb" id="dBody"></div></div></div>
 <div class="ov" id="ovQuote"><div class="modal" style="width:min(1240px,100%)"><div class="mh"><b>견적서</b><span style="display:flex;gap:8px;align-items:center"><button class="btn dark" id="saveImg">이미지로 저장</button><button class="btn" id="copyBtn">카톡용 복사</button><button class="x" data-close>×</button></span></div><div class="mb" id="qBody" style="background:#eee"></div></div></div>
+<div class="ov" id="ovList"><div class="modal" style="width:min(760px,100%)"><div class="mh"><b>상담 목록</b><span style="display:flex;gap:8px;align-items:center"><button class="btn" id="newBtn2">새 상담 시작</button><button class="x" data-close>×</button></span></div><div class="mb" id="lBody"></div></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
@@ -181,7 +191,14 @@ const loadDetails = () => detLoading || (detLoading = fetch('details.json').then
 // 견적 상태: 욕실마다 { 품목칸(slot id) 또는 'x'+제품번호 : {pid, qty, orig} }
 const freshRoom = () => ({});   // 처음엔 빈 견적 (기본 세트 없음)
 let S = { room: 'living', rooms: { living: freshRoom(), master: freshRoom() }, top: 42, sub: 'all', sort: 'rec', brand: 'all', limit: 120, detail: null };
-try { const q = new URLSearchParams(location.search).get('q'); if (q) { const o = JSON.parse(decodeURIComponent(escape(atob(q)))); $('cname').value = o.n || ''; if (o.v === 3) S.rooms = o.r; } } catch (e) {}
+// ── 자동 저장: 이 기기 브라우저(localStorage)에 상담별로 보관 ──
+const STORE = 'designfor-bath-quote.v1', MAX_SAVED = 50;
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const readStore = () => { try { const o = JSON.parse(localStorage.getItem(STORE)); return o && Array.isArray(o.list) ? o : { cur: null, list: [] }; } catch (e) { return { cur: null, list: [] }; } };
+const writeStore = o => { try { localStorage.setItem(STORE, JSON.stringify(o)); return true; } catch (e) { return false; } };
+let CUR = newId();
+{ const st = readStore(), c = st.list.find(x => x.id === st.cur); if (c) { CUR = c.id; S.rooms = c.r; $('cname').value = c.n || ''; } }
+try { const q = new URLSearchParams(location.search).get('q'); if (q) CUR = newId(); if (q) { const o = JSON.parse(decodeURIComponent(escape(atob(q)))); $('cname').value = o.n || ''; if (o.v === 3) S.rooms = o.r; } } catch (e) {}
 const R = () => S.rooms[S.room];
 const slotBase = k => k.split(':')[0];
 const isMulti = sid => !!(SLOTS.find(s => s.id === sid) || {}).multi;
@@ -242,7 +259,23 @@ function renderList() {
   $('sortSel').onchange = e => { S.sort = e.target.value; S.limit = 120; renderList(); };
   $('brandSel').onchange = e => { S.brand = e.target.value; S.limit = 120; renderList(); };
 }
-function render() { renderHeader(); renderList(); }
+function render() { renderHeader(); renderList(); autosave(); }
+function autosave() {
+  const st = readStore(), n = $('cname').value.trim(), cnt = ROOMS.map(([r]) => entries(S.rooms[r]).length);
+  const i = st.list.findIndex(x => x.id === CUR);
+  if (!n && !cnt[0] && !cnt[1]) { if (i >= 0) st.list.splice(i, 1); st.cur = CUR; writeStore(st); $('saved').textContent = ''; return; }   // 빈 상담은 목록에 남기지 않음
+  const rec = { id: CUR, n, r: S.rooms, t: Date.now(), c: cnt, total: grand() };
+  if (i >= 0) st.list[i] = rec; else st.list.unshift(rec);
+  st.list.sort((a, b) => b.t - a.t); st.list = st.list.slice(0, MAX_SAVED); st.cur = CUR;
+  $('saved').textContent = writeStore(st) ? '자동 저장됨 ✓' : '저장 실패 (브라우저 저장공간 확인)';
+}
+const fmtT = t => { const d = new Date(t), p = x => String(x).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+function renderSaved() {
+  const st = readStore();
+  $('lBody').innerHTML = st.list.length ? `<p style="font-size:12px;color:var(--sub);margin-bottom:6px">이 기기에 저장된 상담 ${st.list.length}건 · 최근 ${MAX_SAVED}건까지 보관</p>` + st.list.map(x => `<div class="lrow ${x.id === CUR ? 'cur' : ''}"><div class="m"><b>${esc(x.n || '이름 없는 상담')}${x.id === CUR ? ' · 지금 작업 중' : ''}</b><small>${fmtT(x.t)} · 거실 ${x.c[0]} · 안방 ${x.c[1]}</small></div><span class="t">${won(x.total || 0)}</span>${x.id === CUR ? '' : `<button class="btn dark" data-open="${x.id}">열기</button>`}<button class="btn del" data-delsaved="${x.id}">삭제</button></div>`).join('')
+    : '<p style="color:var(--mute);padding:20px 0;text-align:center">저장된 상담이 없어요. 제품을 담거나 고객명을 쓰면 자동으로 저장돼요.</p>';
+}
+function startNew() { CUR = newId(); S.rooms = { living: freshRoom(), master: freshRoom() }; S.room = 'living'; $('cname').value = ''; history.replaceState(null, '', location.pathname); render(); }
 
 function renderDetail() {
   const p = P[S.detail], key = keyFor(p), a = altOf(p), dd = DET ? DET[p.id] : null;
@@ -355,7 +388,15 @@ document.addEventListener('click', e => {
 $('quoteBtn').onclick = openQuote;
 $('saveImg').onclick = saveImages;
 $('copyBtn').onclick = copyQuote;
-$('reset').onclick = () => { S.rooms = { living: freshRoom(), master: freshRoom() }; S.room = 'living'; $('cname').value = ''; render(); toast('처음 상태로 돌렸어요'); };
+$('newBtn').onclick = $('newBtn2').onclick = () => { startNew(); $('ovList').classList.remove('show'); toast('새 상담을 시작해요. 이전 상담은 목록에 저장돼 있어요'); };
+$('listBtn').onclick = () => { autosave(); renderSaved(); $('ovList').classList.add('show'); };
+$('cname').addEventListener('input', () => autosave());
+$('lBody').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.open) { const x = readStore().list.find(v => v.id === b.dataset.open); if (!x) return; CUR = x.id; S.rooms = x.r; S.room = 'living'; $('cname').value = x.n || ''; history.replaceState(null, '', location.pathname); render(); $('ovList').classList.remove('show'); toast(`'${x.n || '이름 없는 상담'}' 상담을 열었어요`); }
+  if (b.dataset.delsaved) { if (!b.classList.contains('arm')) { b.classList.add('arm'); b.textContent = '정말 삭제'; return; }
+    const st = readStore(); st.list = st.list.filter(v => v.id !== b.dataset.delsaved); writeStore(st); if (b.dataset.delsaved === CUR) startNew(); renderSaved(); toast('삭제했어요'); }
+});
 document.addEventListener('change', e => {
   if (e.target.id !== 'optSize' && e.target.id !== 'optAdd') return;
   const p = P[S.detail]; S.dopt = { size: $('optSize').value, addon: $('optAdd') ? $('optAdd').checked : false };
