@@ -289,7 +289,7 @@ function quotePages() {
     const np = Math.ceil(es.length / 6);
     for (let i = 0; i < np; i++) {
       const cards = es.slice(i * 6, i * 6 + 6).map(([k, e]) => { const p = P[e.pid];
-        return `<div class="c"><div class="pi">${im(p, false)}</div><div class="k">${esc(labelOf(k, e))}${e.qty > 1 ? ' · ' + e.qty + '개' : ''}${e.opt ? ' · ' + esc(optTxt(p, e.opt)) : ''}</div><div class="b">${esc(p.brand)}</div><div class="n">${esc(p.name)}</div><div class="pr">${won(lineOf(e))}</div>${partsOf(k, e) ? `<div class="pt">+ 부속 자재 ${won(partsOf(k, e) * e.qty)}</div>` : ''}</div>`; }).join('');
+        return `<div class="c"><div class="pi">${im(p, false)}</div><div class="k">${esc(labelOf(k, e))}${e.qty > 1 ? ' · ' + e.qty + '개' : ''}${e.opt ? ' · ' + esc(optTxt(p, e.opt)) : ''}</div><div class="b">${esc(p.brand)}</div><div class="n">${esc(p.name)}</div></div>`; }).join('');
       const last = i === np - 1;
       pages.push(`<div class="a4">${head(n + (np > 1 ? ` (${i + 1}/${np})` : ''))}<div class="g6">${cards}</div><div class="pf"><span>${last ? n + ' 소계' : '다음 장에 계속'}</span><b>${last ? won(total(room)) : ''}</b></div></div>`);
     }
@@ -321,7 +321,7 @@ const shareUrl = () => location.origin + location.pathname + '?q=' + btoa(unesca
 function copyQuote() {
   const L = [`[${CFG.BRAND} 욕실도기 견적]`, $('cname').value || '고객님'];
   ROOMS.forEach(([r, n]) => { const room = S.rooms[r], es = entries(room); if (!es.length) return; L.push('', `■ ${n} (${won(total(room))})`);
-    es.forEach(([k, e]) => { const p = P[e.pid]; L.push(`- ${labelOf(k, e)}: ${p.brand} ${p.name}${e.opt ? ' (' + optTxt(p, e.opt) + ')' : ''}${e.qty > 1 ? ' ×' + e.qty : ''} / ${won(lineOf(e))}${partsOf(k, e) ? ` (+부속 자재 ${won(partsOf(k, e) * e.qty)})` : ''}`); }); });
+    es.forEach(([k, e]) => { const p = P[e.pid]; L.push(`- ${labelOf(k, e)}: ${p.brand} ${p.name}${e.opt ? ' (' + optTxt(p, e.opt) + ')' : ''}${e.qty > 1 ? ' ×' + e.qty : ''}`); }); });
   if (ship()) L.push('', `운임: ${won(ship())}`);
   if (cut()) L.push(`끝자리 할인: −${won(cut())}`);
   L.push('', `욕실도기 합계: ${won(grand())}`, '(설치·시공비는 별도 견적서에 포함)', '', '견적 다시 보기: ' + shareUrl());
