@@ -179,7 +179,7 @@ let DET = null, detLoading = null;
 const loadDetails = () => detLoading || (detLoading = fetch('details.json').then(r => r.json()).then(j => DET = j).catch(() => DET = {}));
 
 // 견적 상태: 욕실마다 { 품목칸(slot id) 또는 'x'+제품번호 : {pid, qty, orig} }
-const freshRoom = () => { const r = {}; Object.entries(DEF).forEach(([k, pid]) => r[k] = { pid, qty: 1, orig: null }); return r; };
+const freshRoom = () => ({});   // 처음엔 빈 견적 (기본 세트 없음)
 let S = { room: 'living', rooms: { living: freshRoom(), master: freshRoom() }, top: 42, sub: 'all', sort: 'rec', brand: 'all', limit: 120, detail: null };
 try { const q = new URLSearchParams(location.search).get('q'); if (q) { const o = JSON.parse(decodeURIComponent(escape(atob(q)))); $('cname').value = o.n || ''; if (o.v === 3) S.rooms = o.r; } } catch (e) {}
 const R = () => S.rooms[S.room];
